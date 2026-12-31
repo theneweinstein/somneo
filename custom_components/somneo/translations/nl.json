@@ -22,7 +22,8 @@
     },
     "abort": {
       "no_serial": "Het gevonden apparaat leverde geen serienummer (cppId) op.",
-      "not_ipv4": "Het gevonden apparaat heeft geen geldig IPv4-adres."
+      "not_ipv4": "Het gevonden apparaat heeft geen geldig IPv4-adres.",
+      "wrong_device": "Het apparaat op het nieuwe adres is een andere Somneo dan degene die al geconfigureerd is."
     }
   },
   "entity": {

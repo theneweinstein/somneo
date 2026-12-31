@@ -144,6 +144,39 @@ async def test_reconfigure_updates_entry(hass: HomeAssistant, config_entry) -> N
         assert entry.data[CONF_NAME] == "Renamed"
 
 
+async def test_reconfigure_wrong_device_aborts(hass: HomeAssistant, config_entry) -> None:
+    """Test reconfigure aborts when the new host is a different physical device."""
+    with patch(
+        "custom_components.somneo.config_flow.Somneo"
+    ) as somneo_cls:
+        # Device at the new host reports a different serial number.
+        somneo_cls.return_value.get_device_info = AsyncMock(
+            return_value=dict(DEVICE_INFO, serial="different-serial-9999")
+        )
+        result = await hass.config_entries.flow.async_init(
+            DOMAIN,
+            context={
+                "source": config_entries.SOURCE_RECONFIGURE,
+                "entry_id": config_entry.entry_id,
+            },
+        )
+        assert result["type"] == FlowResultType.FORM
+        assert result["step_id"] == "reconfigure"
+
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"],
+            {CONF_HOST: "192.168.1.200", CONF_NAME: "Renamed"},
+        )
+        assert result["type"] == FlowResultType.ABORT
+        assert result["reason"] == "wrong_device"
+
+        # The existing entry must be unchanged.
+        entry = hass.config_entries.async_get_entry(config_entry.entry_id)
+        assert entry is not None
+        assert entry.data[CONF_HOST] == HOST
+        assert entry.data[CONF_NAME] == NAME
+
+
 async def test_reconfigure_cannot_connect(hass: HomeAssistant, config_entry) -> None:
     """Test the reconfigure step reports an error when unreachable."""
     with patch(

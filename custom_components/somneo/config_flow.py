@@ -123,7 +123,8 @@ class SomneoConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 else:
                     # For SSDP discovery the unique id is already set from the
                     # stable cppId; only derive it from the device for manual
-                    # setup (dev_info serial can be a random fallback UUID).
+                    # setup. pysomneo raises if the serial cannot be determined,
+                    # so dev_info["serial"] is always a genuine device identifier.
                     if not self.discovery_info:
                         await self.async_set_unique_id(dev_info["serial"])
                     self._abort_if_unique_id_configured(
@@ -154,13 +155,16 @@ class SomneoConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 errors[CONF_HOST] = "invalid_host"
             else:
                 try:
-                    await self.get_device_info()
+                    dev_info = await self.get_device_info()
                 except CannotConnect:
                     errors["base"] = "cannot_connect"
                 else:
-                    # The unique id is kept as-is: it may be a cppId (from
-                    # discovery) or a device serial, so no identity check is
-                    # performed here.
+                    # Verify that the device at the new host is the same
+                    # physical device as the one already configured. This
+                    # prevents accidentally pointing an existing entry at a
+                    # different Somneo.
+                    await self.async_set_unique_id(dev_info["serial"])
+                    self._abort_if_unique_id_mismatch(reason="wrong_device")
                     return self.async_update_reload_and_abort(
                         reconfigure_entry,
                         title=user_input[CONF_NAME],

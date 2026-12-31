@@ -22,7 +22,8 @@
     },
     "abort": {
       "no_serial": "The discovered device did not provide a serial number (cppId).",
-      "not_ipv4": "The discovered device does not have a valid IPv4 address."
+      "not_ipv4": "The discovered device does not have a valid IPv4 address.",
+      "wrong_device": "The device at the new address is a different Somneo than the one already configured."
     }
   },
   "entity": {
